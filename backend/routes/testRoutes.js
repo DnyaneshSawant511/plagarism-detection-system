@@ -1,11 +1,16 @@
 import { Router } from "express";
-const router = Router();
-import { createTest, getTests, getTestById, getTestByCode } from "../controllers/testController.js";
+import { createTest, getTests, getTestById, getTestByCode, executeCode } from "../controllers/testController.js";
 import auth from "../middleware/authMiddleware.js";
 
+const router = Router();
+
+// PUBLIC ROUTES (Candidates don't need a login token for these)
+router.post("/execute", executeCode);
+router.get("/code/:code", getTestByCode);
+
+// PROTECTED ROUTES (Only Admins can access these)
 router.post("/", auth, createTest);
 router.get("/", auth, getTests);
 router.get("/:id", auth, getTestById);
-router.get("/code/:code", getTestByCode);
 
 export default router;

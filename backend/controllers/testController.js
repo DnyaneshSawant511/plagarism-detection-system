@@ -1,5 +1,8 @@
 import Test from "../models/Test.js";
 import { nanoid } from "nanoid"; // unique short ids
+import { spawn } from "child_process";
+import fs from "fs";
+import path from "path";
 
 export async function createTest(req, res) {
   try {
@@ -62,3 +65,47 @@ export async function getTestByCode(req, res) {
     res.status(500).json({ message: "Server error" });
   }
 }
+export const executeCode = async (req, res) => {
+  const { code, language } = req.body;
+
+  if (language !== "python") {
+    return res.status(400).json({ error: "Only Python execution is supported." });
+  }
+
+  // Create a unique temporary file so multiple students don't overwrite each other
+  const fileName = `temp_${Date.now()}.py`;
+  const filePath = path.join(process.cwd(), fileName);
+
+  try {
+    // 1. Write the code to a file
+    fs.writeFileSync(filePath, code);
+
+    // 2. Spawn a Python process to run the file
+    const pythonProcess = spawn("python", [filePath]);
+    let output = "";
+    let errorOutput = "";
+
+    pythonProcess.stdout.on("data", (data) => {
+      output += data.toString();
+    });
+
+    pythonProcess.stderr.on("data", (data) => {
+      errorOutput += data.toString();
+    });
+
+    pythonProcess.on("close", (exitCode) => {
+      // 3. Delete the temporary file immediately after running
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+
+      if (exitCode !== 0) {
+        return res.status(400).json({ error: errorOutput });
+      }
+      res.status(200).json({ output });
+    });
+  } catch (error) {
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    res.status(500).json({ error: "Failed to execute code on server." });
+  }
+};

@@ -7,6 +7,8 @@ const SubmissionSchema = new mongoose.Schema(
     code: { type: String, required: true },
     pasteCount: { type: Number, default: 0 },
     multiFaceCount: { type: Number, default: 0 },
+    absenceCount: { type: Number, default: 0 },   // <-- NEW!
+    tabSwitchCount: { type: Number, default: 0 }, // <-- NEW!
     submittedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
